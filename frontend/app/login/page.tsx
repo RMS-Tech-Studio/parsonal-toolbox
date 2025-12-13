@@ -24,8 +24,12 @@ export default function LoginPage() {
       await login(password);
       toast.success("Connexion réussie !");
       router.replace("/snippets");
-    } catch (err: any) {
-      toast.error(err.message || "Mot de passe invalide");
+    } catch (err: unknown) {
+      // ✅ CORRECTION: Typage correct avec type guard
+      const errorMessage = err instanceof Error 
+        ? err.message 
+        : "Mot de passe invalide";
+      toast.error(errorMessage);
     }
   };
 
@@ -65,12 +69,12 @@ export default function LoginPage() {
                 <Input
                   id="password"
                   type={showPassword ? "text" : "password"}
-                  required
+                  placeholder="Entrez votre mot de passe"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••••"
                   className="pr-10"
-                  disabled={loading}
+                  required
+                  autoFocus
                 />
                 <button
                   type="button"
@@ -86,11 +90,16 @@ export default function LoginPage() {
               </div>
             </div>
 
-            <Button type="submit" disabled={loading} className="w-full" size="lg">
+            <Button
+              type="submit"
+              className="w-full"
+              size="lg"
+              disabled={loading || !password}
+            >
               {loading ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Connexion…
+                  Connexion en cours...
                 </>
               ) : (
                 "Se connecter"
@@ -99,8 +108,10 @@ export default function LoginPage() {
           </form>
 
           {/* Footer */}
-          <div className="mt-8 text-center text-xs text-foreground/40">
-            Accès réservé • RMS Toolbox
+          <div className="mt-6 text-center">
+            <p className="text-xs text-foreground/50">
+              Protégé par authentification maître
+            </p>
           </div>
         </div>
       </motion.div>

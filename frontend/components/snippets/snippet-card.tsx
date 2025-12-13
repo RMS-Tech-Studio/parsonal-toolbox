@@ -13,6 +13,7 @@ import {
   Shield,
   Code2,
   Eye,
+  Skull ,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -63,8 +64,9 @@ export default function SnippetCard({
       setCopied(true);
       toast.success("Snippet copié dans le presse-papier");
       setTimeout(() => setCopied(false), 2000);
-    } catch (err) {
+    } catch (err: unknown) {
       toast.error("Erreur lors de la copie");
+      console.error(err);
     }
   };
 
@@ -76,20 +78,21 @@ export default function SnippetCard({
     safe: <Shield className="w-3 h-3 text-green-500" />,
     warning: <AlertTriangle className="w-3 h-3 text-yellow-500" />,
     danger: <AlertTriangle className="w-3 h-3 text-red-500" />,
+    critical: <Skull className="w-3 h-3 text-white-500"/>
   };
 
   const dangerColor = {
     safe: "border-green-500/30 bg-green-500/10",
     warning: "border-yellow-500/30 bg-yellow-500/10",
     danger: "border-red-500/30 bg-red-500/10",
+    critical: "border-red-500 bg-red-500/80",
   };
 
   return (
     <>
       <Card
-        className={`group hover:shadow-lg transition-all duration-300 cursor-pointer hover:border-primary/50 ${
-          view === "list" ? "flex flex-row" : ""
-        }`}
+        className={`group hover:shadow-lg transition-all duration-300 cursor-pointer hover:border-primary/50 ${view === "list" ? "flex flex-row" : ""
+          }`}
         onClick={handleCardClick}
       >
         <CardHeader className={view === "list" ? "flex-1" : ""}>
@@ -116,11 +119,10 @@ export default function SnippetCard({
               className="flex-shrink-0"
             >
               <Star
-                className={`w-5 h-5 transition-colors ${
-                  snippet.is_favorite
+                className={`w-5 h-5 transition-colors ${snippet.is_favorite
                     ? "fill-yellow-500 text-yellow-500"
                     : "text-foreground/30 hover:text-foreground/50"
-                }`}
+                  }`}
               />
             </motion.button>
           </div>
@@ -169,9 +171,8 @@ export default function SnippetCard({
           {/* Danger Level Indicator */}
           {snippet.danger_level !== "safe" && (
             <div
-              className={`mt-3 flex items-center gap-2 rounded-lg border px-3 py-2 text-xs ${
-                dangerColor[snippet.danger_level]
-              }`}
+              className={`mt-3 flex items-center gap-2 rounded-lg border px-3 py-2 text-xs ${dangerColor[snippet.danger_level]
+                }`}
             >
               {dangerIcon[snippet.danger_level]}
               <span className="font-medium">
@@ -183,9 +184,8 @@ export default function SnippetCard({
         </CardContent>
 
         <CardFooter
-          className={`flex gap-2 ${
-            view === "list" ? "flex-col justify-center" : "justify-end"
-          }`}
+          className={`flex gap-2 ${view === "list" ? "flex-col justify-center" : "justify-end"
+            }`}
         >
           <Button
             variant="outline"
@@ -248,7 +248,7 @@ export default function SnippetCard({
               <AlertDialogHeader>
                 <AlertDialogTitle>Confirmer la suppression</AlertDialogTitle>
                 <AlertDialogDescription>
-                  Êtes-vous sûr de vouloir supprimer le snippet "{snippet.title}" ?
+                  Êtes-vous sûr de vouloir supprimer le snippet &quot;{snippet.title}&quot; ?
                   Cette action est irréversible.
                 </AlertDialogDescription>
               </AlertDialogHeader>

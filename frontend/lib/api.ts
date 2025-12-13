@@ -5,11 +5,7 @@ interface RequestConfig extends RequestInit {
 }
 
 class ApiError extends Error {
-  constructor(
-    message: string,
-    public status?: number,
-    public data?: unknown
-  ) {
+  constructor(message: string, public status?: number, public data?: unknown) {
     super(message);
     this.name = "ApiError";
   }
@@ -50,7 +46,10 @@ class ApiClient {
         const contentType = res.headers.get("content-type");
         if (contentType?.includes("application/json")) {
           errorData = await res.json();
-          errorMessage = (errorData as any)?.detail || (errorData as any)?.message || errorMessage;
+          errorMessage =
+            (errorData as { detail?: string })?.detail ||
+            (errorData as { message?: string })?.message ||
+            errorMessage;
         } else {
           errorMessage = await res.text();
         }

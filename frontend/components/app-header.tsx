@@ -1,22 +1,14 @@
 "use client";
 
-import { useTheme } from "next-themes";
 import { useAuth } from "@/hooks/use-auth";
 import { useRouter } from "next/navigation";
-import { Moon, Sun, LogOut, Code2 } from "lucide-react";
+import {  LogOut, Code2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { motion } from "framer-motion";
 import { toast } from "sonner";
 import ThemeToggleButton1 from "./ui/ThemeToogle";
 
 export default function AppHeader() {
-  const { theme, setTheme } = useTheme();
   const { logout } = useAuth();
   const router = useRouter();
 

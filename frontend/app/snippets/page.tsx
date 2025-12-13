@@ -34,7 +34,7 @@ export default function SnippetsPage() {
   const handleDelete = async (id: number) => {
     try {
       await deleteSnippet(id);
-      toast.success("Snippet supprimé");
+      toast.success("Snippet supprimÃ©");
     } catch {
       toast.error("Erreur lors de la suppression");
     }
@@ -46,10 +46,10 @@ export default function SnippetsPage() {
         is_favorite: !snippet.is_favorite,
       });
       toast.success(
-        snippet.is_favorite ? "Retiré des favoris" : "Ajouté aux favoris"
+        snippet.is_favorite ? "RetirÃ© des favoris" : "AjoutÃ© aux favoris"
       );
     } catch {
-      toast.error("Erreur lors de la mise à jour");
+      toast.error("Erreur lors de la mise Ã  jour");
     }
   };
 
@@ -139,10 +139,10 @@ export default function SnippetsPage() {
           onSave={async (data) => {
             try {
               await updateSnippet(editing.id, data);
-              toast.success("Snippet mis à jour");
+              toast.success("Snippet mis Ã  jour");
               setEditing(null);
             } catch {
-              toast.error("Erreur lors de la mise à jour");
+              toast.error("Erreur lors de la mise Ã  jour");
             }
           }}
         />
@@ -155,10 +155,10 @@ export default function SnippetsPage() {
           onCreate={async (data) => {
             try {
               await createSnippet(data);
-              toast.success("Snippet créé");
+              toast.success("Snippet crÃ©Ã©");
               setCreating(false);
             } catch {
-              toast.error("Erreur lors de la création");
+              toast.error("Erreur lors de la crÃ©ation");
             }
           }}
         />

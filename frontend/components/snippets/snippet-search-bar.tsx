@@ -1,6 +1,6 @@
 "use client";
 
-import type { SnippetQuery } from "@/types/snippet";
+import type { Language, SnippetQuery } from "@/types/snippet";
 import { SNIPPET_TYPES, LANGUAGES } from "@/lib/snippet-options";
 import { Search, Star, LayoutGrid, List, SlidersHorizontal } from "lucide-react";
 import { Input } from "@/components/ui/input";
@@ -18,6 +18,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { Badge } from "@/components/ui/badge";
+import { SnippetType } from "@/types/snippet";
 
 interface SnippetSearchBarProps {
   value: SnippetQuery;
@@ -99,7 +100,8 @@ export default function SnippetSearchBar({
                   onValueChange={(val) =>
                     onChange({
                       ...value,
-                      snippet_type: val === "all" ? undefined : val as any,
+                      snippet_type: val === "all" ? undefined : (val as SnippetType),
+
                     })
                   }
                 >
@@ -124,7 +126,7 @@ export default function SnippetSearchBar({
                   onValueChange={(val) =>
                     onChange({
                       ...value,
-                      language: val === "all" ? undefined : val as any,
+                      language: val === "all" ? undefined : (val as Language),
                     })
                   }
                 >

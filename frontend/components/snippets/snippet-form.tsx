@@ -7,6 +7,7 @@ import {
   DANGER_LEVELS,
 } from "@/lib/snippet-options";
 import type { SnippetCreate, SnippetUpdate } from "@/types/snippet";
+import { getFormValue, getTags, updateFormField } from "@/lib/form-helpers";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -43,18 +44,20 @@ export default function SnippetForm<T extends SnippetCreate | SnippetUpdate>({
   const addTag = () => {
     if (!tagInput.trim()) return;
 
-    const currentTags = (form as any).tags || [];
+    // ✅ CORRECTION: Utilisation des helpers au lieu de (form as any)
+    const currentTags = getTags(form);
     if (!currentTags.includes(tagInput.trim())) {
-      update("tags" as any, [...currentTags, tagInput.trim()] as any);
+      update("tags" as keyof T, [...currentTags, tagInput.trim()] as T[keyof T]);
     }
     setTagInput("");
   };
 
   const removeTag = (tag: string) => {
-    const currentTags = (form as any).tags || [];
+    // ✅ CORRECTION: Utilisation des helpers
+    const currentTags = getTags(form);
     update(
-      "tags" as any,
-      currentTags.filter((t: string) => t !== tag) as any
+      "tags" as keyof T,
+      currentTags.filter((t: string) => t !== tag) as T[keyof T]
     );
   };
 
@@ -80,8 +83,8 @@ export default function SnippetForm<T extends SnippetCreate | SnippetUpdate>({
           id="title"
           required
           placeholder="Ex: Commande Docker cleanup"
-          value={(form as any).title || ""}
-          onChange={(e) => update("title" as any, e.target.value)}
+          value={getFormValue(form, "title") || ""}
+          onChange={(e) => update("title" as keyof T, e.target.value as T[keyof T])}
         />
       </div>
 
@@ -90,10 +93,10 @@ export default function SnippetForm<T extends SnippetCreate | SnippetUpdate>({
         <Label htmlFor="description">Description</Label>
         <Textarea
           id="description"
-          placeholder="Description courte de ce snippet…"
+          placeholder="Description courte de ce snippet..."
           rows={2}
-          value={(form as any).description || ""}
-          onChange={(e) => update("description" as any, e.target.value)}
+          value={getFormValue(form, "description") || ""}
+          onChange={(e) => update("description" as keyof T, e.target.value as T[keyof T])}
         />
       </div>
 
@@ -105,11 +108,11 @@ export default function SnippetForm<T extends SnippetCreate | SnippetUpdate>({
         <Textarea
           id="content"
           required
-          placeholder="Collez votre code ou commande ici…"
+          placeholder="Collez votre code ou commande ici..."
           rows={8}
           className="font-mono text-sm"
-          value={(form as any).content || ""}
-          onChange={(e) => update("content" as any, e.target.value)}
+          value={getFormValue(form, "content") || ""}
+          onChange={(e) => update("content" as keyof T, e.target.value as T[keyof T])}
         />
       </div>
 
@@ -118,8 +121,8 @@ export default function SnippetForm<T extends SnippetCreate | SnippetUpdate>({
         <div className="space-y-2">
           <Label>Type de snippet</Label>
           <Select
-            value={(form as any).snippet_type || "command"}
-            onValueChange={(val) => update("snippet_type" as any, val)}
+            value={getFormValue(form, "snippet_type") || "command"}
+            onValueChange={(val) => update("snippet_type" as keyof T, val as T[keyof T])}
           >
             <SelectTrigger>
               <SelectValue />
@@ -137,13 +140,13 @@ export default function SnippetForm<T extends SnippetCreate | SnippetUpdate>({
         <div className="space-y-2">
           <Label>Langage</Label>
           <Select
-            value={(form as any).language || "none"}
+            value={getFormValue(form, "language") || "none"}
             onValueChange={(val) =>
-              update("language" as any, val === "none" ? null : val)
+              update("language" as keyof T, (val === "none" ? null : val) as T[keyof T])
             }
           >
             <SelectTrigger>
-              <SelectValue placeholder="Sélectionner…" />
+              <SelectValue placeholder="Sélectionner..." />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="none">Aucun</SelectItem>
@@ -163,19 +166,20 @@ export default function SnippetForm<T extends SnippetCreate | SnippetUpdate>({
           <Label htmlFor="framework">Framework</Label>
           <Input
             id="framework"
-            placeholder="Ex: React, FastAPI…"
-            value={(form as any).framework || ""}
-            onChange={(e) => update("framework" as any, e.target.value || null)}
+            placeholder="Ex: React, FastAPI..."
+            value={getFormValue(form, "framework") || ""}
+            onChange={(e) => update("framework" as keyof T, (e.target.value || null) as T[keyof T])}
           />
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="os">Système d'exploitation</Label>
+          {/* ✅ CORRECTION: Caractères échappés */}
+          <Label htmlFor="os">Système d&apos;exploitation</Label>
           <Input
             id="os"
-            placeholder="Ex: Linux, macOS, Windows…"
-            value={(form as any).os || ""}
-            onChange={(e) => update("os" as any, e.target.value || null)}
+            placeholder="Ex: Linux, macOS, Windows..."
+            value={getFormValue(form, "os") || ""}
+            onChange={(e) => update("os" as keyof T, (e.target.value || null) as T[keyof T])}
           />
         </div>
       </div>
@@ -186,7 +190,7 @@ export default function SnippetForm<T extends SnippetCreate | SnippetUpdate>({
         <div className="flex gap-2">
           <Input
             id="tags"
-            placeholder="Ajouter un tag…"
+            placeholder="Ajouter un tag..."
             value={tagInput}
             onChange={(e) => setTagInput(e.target.value)}
             onKeyDown={(e) => {
@@ -201,9 +205,10 @@ export default function SnippetForm<T extends SnippetCreate | SnippetUpdate>({
           </Button>
         </div>
 
-        {(form as any).tags && (form as any).tags.length > 0 && (
+        {/* ✅ CORRECTION: Utilisation de getTags() */}
+        {getTags(form).length > 0 && (
           <div className="flex flex-wrap gap-2 mt-2">
-            {(form as any).tags.map((tag: string) => (
+            {getTags(form).map((tag: string) => (
               <Badge key={tag} variant="secondary" className="gap-1">
                 {tag}
                 <button
@@ -223,8 +228,8 @@ export default function SnippetForm<T extends SnippetCreate | SnippetUpdate>({
       <div className="space-y-2">
         <Label>Niveau de danger</Label>
         <Select
-          value={(form as any).danger_level || "safe"}
-          onValueChange={(val) => update("danger_level" as any, val)}
+          value={getFormValue(form, "danger_level") || "safe"}
+          onValueChange={(val) => update("danger_level" as keyof T, val as T[keyof T])}
         >
           <SelectTrigger>
             <SelectValue />
@@ -251,9 +256,9 @@ export default function SnippetForm<T extends SnippetCreate | SnippetUpdate>({
         </div>
         <Switch
           id="favorite"
-          checked={(form as any).is_favorite || false}
+          checked={getFormValue(form, "is_favorite") || false}
           onCheckedChange={(checked) =>
-            update("is_favorite" as any, checked)
+            update("is_favorite" as keyof T, checked as T[keyof T])
           }
         />
       </div>
@@ -264,7 +269,7 @@ export default function SnippetForm<T extends SnippetCreate | SnippetUpdate>({
           {loading ? (
             <>
               <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              Enregistrement…
+              Enregistrement...
             </>
           ) : (
             submitLabel
