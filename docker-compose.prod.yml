@@ -1,16 +1,19 @@
+version: "3.8"
+
 services:
+  # =========================================================
+  # PostgreSQL
+  # =========================================================
   db:
     image: postgres:16-alpine
     container_name: rms-toolbox-db
     restart: unless-stopped
 
+    env_file: .env  # Charge les variables depuis .env (racine du projet)
     environment:
-      POSTGRES_DB: rms_toolbox
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
-
-    ports:
-      - "5432:5432"
+      POSTGRES_DB: ${POSTGRES_DB:-rms_toolbox}  # Valeur par défaut si non définie dans .env
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}  # À surcharger dans .env !
 
     volumes:
       - postgres_data:/var/lib/postgresql/data
@@ -18,9 +21,105 @@ services:
     networks:
       - rmstoolbox-network
 
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # =========================================================
+  # Backend FastAPI
+  # =========================================================
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+
+    container_name: rmstoolbox-backend
+    restart: unless-stopped
+
+    env_file: .env  # Charge le .env à la racine
+    environment:
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@db:5432/${POSTGRES_DB:-rms_toolbox}
+
+      # Variables d'auth (à surcharger dans .env)
+      SECRET_KEY: ${SECRET_KEY:-very_long_secret_key}
+      ALGORITHM: ${ALGORITHM:-HS256}
+      ACCESS_TOKEN_EXPIRE_MINUTES: ${ACCESS_TOKEN_EXPIRE_MINUTES:-15}
+      REFRESH_TOKEN_EXPIRE_DAYS: ${REFRESH_TOKEN_EXPIRE_DAYS:-7}
+
+      DEBUG: ${DEBUG:-false}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000}
+
+      USER_HASH: ${USER_HASH}
+      PASSWORD_HASH: ${PASSWORD_HASH}
+
+    depends_on:
+      db:
+        condition: service_healthy
+
+    ports:
+      - "8000:8000"
+
+    networks:
+      - rmstoolbox-network
+
+    command: >
+      sh -c "
+        echo 'Waiting for DB...' &&
+        alembic upgrade head &&
+        uvicorn main:app --host 0.0.0.0 --port 8000
+      "
+
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # =========================================================
+  # Frontend Next.js
+  # =========================================================
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+
+    container_name: rms-toolbox-frontend
+    restart: unless-stopped
+
+    env_file: .env  # Charge le .env à la racine
+    environment:
+      NODE_ENV: ${NODE_ENV:-production}
+      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://backend:8000}
+
+    depends_on:
+      - backend
+
+    ports:
+      - "3000:3000"
+
+    networks:
+      - rmstoolbox-network
+
+    command: node server.js
+
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3000"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+# =========================================================
+# Networks
+# =========================================================
 networks:
   rmstoolbox-network:
     driver: bridge
 
+# =========================================================
+# Volumes
+# =========================================================
 volumes:
   postgres_data:
+    name: rmstoolbox-postgres-data

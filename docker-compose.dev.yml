@@ -1,0 +1,89 @@
+services:
+  # =========================================================
+  # PostgreSQL (DEV)
+  # =========================================================
+  db:
+    image: postgres:16-alpine
+    container_name: rms-toolbox-db-dev
+    restart: unless-stopped
+
+    env_file: .env
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-rms_toolbox}
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+
+    volumes:
+      - postgres_data_dev:/var/lib/postgresql/data
+
+    ports:
+      - "5432:5432"
+
+    networks:
+      - rmstoolbox-network-dev
+
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # =========================================================
+  # Backend FastAPI (DEV)
+  # =========================================================
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.dev
+
+    container_name: rmstoolbox-backend-dev
+    restart: unless-stopped
+
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@db:5432/${POSTGRES_DB:-rms_toolbox}
+
+      SECRET_KEY: ${SECRET_KEY:-dev_secret_key}
+      ALGORITHM: ${ALGORITHM:-HS256}
+      ACCESS_TOKEN_EXPIRE_MINUTES: ${ACCESS_TOKEN_EXPIRE_MINUTES:-15}
+      REFRESH_TOKEN_EXPIRE_DAYS: ${REFRESH_TOKEN_EXPIRE_DAYS:-7}
+
+      DEBUG: "true"
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000}
+
+      USER_HASH: ${USER_HASH}
+      PASSWORD_HASH: ${PASSWORD_HASH}
+
+    volumes:
+      - ./backend:/app
+
+    depends_on:
+      db:
+        condition: service_healthy
+
+    command: >
+      sh -c "
+        uvicorn main:app --host 0.0.0.0 --port 8000 --reload
+      "
+
+    ports:
+      - "8000:8000"
+
+    networks:
+      - rmstoolbox-network-dev
+
+
+ 
+# =========================================================
+# Networks
+# =========================================================
+networks:
+  rmstoolbox-network-dev:
+    driver: bridge
+
+# =========================================================
+# Volumes
+# =========================================================
+volumes:
+  postgres_data_dev:
+    name: rmstoolbox-postgres-data-dev

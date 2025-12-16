@@ -1,67 +1,88 @@
-// frontend/hooks/use-auth.ts
-
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { api } from "@/lib/api";
-import type { LoginRequest, LoginResponse, AuthState } from "@/types/auth";
+import { isTokenExpired } from "@/lib/jwt";
 
-const TOKEN_KEY = "api_token";
+type User = {
+  username: string;
+};
+
+type LoginPayload = {
+  username: string;
+  password: string;
+};
 
 export function useAuth() {
-  const [state, setState] = useState<AuthState>({
-    token: null,
-    isAuthenticated: false,
-  });
-
+  const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    const token = localStorage.getItem(TOKEN_KEY);
+  const isAuthenticated = !!user;
 
-    if (token) {
-      setState({
-        token,
-        isAuthenticated: true,
-      });
+  /* ----------------------------------------
+     LOGOUT
+  ---------------------------------------- */
+  const logout = useCallback(() => {
+    localStorage.removeItem("access_token");
+    setUser(null);
+  }, []);
+
+  /* ----------------------------------------
+     FETCH CURRENT USER
+  ---------------------------------------- */
+  const fetchMe = useCallback(async () => {
+    try {
+      const res = await api.get<User>("/auth/me");
+      setUser(res.data);
+    } catch {
+      logout();
+    } finally {
+      setLoading(false);
+    }
+  }, [logout]);
+
+  /* ----------------------------------------
+     LOGIN
+  ---------------------------------------- */
+  const login = useCallback(
+    async ({ username, password }: LoginPayload) => {
+      const res = await api.post(
+        "/auth/login",
+        new URLSearchParams({ username, password }),
+        {
+          headers: {
+            "Content-Type": "application/x-www-form-urlencoded",
+          },
+        }
+      );
+
+      const token = res.data.access_token;
+      localStorage.setItem("access_token", token);
+
+      await fetchMe();
+    },
+    [fetchMe]
+  );
+
+  /* ----------------------------------------
+     INIT AUTH STATE
+  ---------------------------------------- */
+  useEffect(() => {
+    const token = localStorage.getItem("access_token");
+
+    if (!token || isTokenExpired(token)) {
+      logout();
+      setLoading(false);
+      return;
     }
 
-    setLoading(false);
-  }, []);
-
-  const login = useCallback(async (password: string) => {
-    setLoading(true);
-
-    const payload: LoginRequest = { password };
-
-    const res = await api.post<LoginResponse, LoginRequest>(
-      "/auth/login",
-      payload
-    );
-
-    localStorage.setItem(TOKEN_KEY, res.access_token);
-
-    setState({
-      token: res.access_token,
-      isAuthenticated: true,
-    });
-
-    setLoading(false);
-    return res;
-  }, []);
-
-  const logout = useCallback(() => {
-    localStorage.removeItem(TOKEN_KEY);
-    setState({
-      token: null,
-      isAuthenticated: false,
-    });
-  }, []);
+    fetchMe();
+  }, [fetchMe, logout]);
 
   return {
-    token: state.token,
-    isAuthenticated: state.isAuthenticated,
+    user,
     loading,
+    isAuthenticated,
     login,
     logout,
   };

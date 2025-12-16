@@ -1,144 +1,73 @@
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8002";
+import axios, { AxiosError } from "axios";
 
-interface RequestConfig extends RequestInit {
-  timeout?: number;
-}
+/**
+ * Base URL de l'API
+ * (ex: http://localhost:8000)
+ */
+export const API_BASE_URL =
+  process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
-class ApiError extends Error {
-  constructor(message: string, public status?: number, public data?: unknown) {
-    super(message);
-    this.name = "ApiError";
-  }
-}
+/**
+ * Instance Axios
+ */
+export const api = axios.create({
+  baseURL: API_BASE_URL,
+  withCredentials: false, // true si tu passes aux cookies httpOnly
+  headers: {
+    "Content-Type": "application/json",
+  },
+});
 
-class ApiClient {
-  private baseUrl: string;
-
-  constructor(baseUrl: string = API_URL) {
-    this.baseUrl = baseUrl;
-  }
-
-  private getToken(): string | null {
-    if (typeof window === "undefined") return null;
-    return localStorage.getItem("api_token");
-  }
-
-  private getHeaders(extra?: Record<string, string>): HeadersInit {
-    const headers: Record<string, string> = {
-      "Content-Type": "application/json",
-      ...extra,
-    };
-
-    const token = this.getToken();
-    if (token) {
-      headers.Authorization = `Bearer ${token}`;
-    }
-
-    return headers;
-  }
-
-  private async handleResponse<T>(res: Response): Promise<T> {
-    if (!res.ok) {
-      let errorMessage = "API Error";
-      let errorData: unknown = null;
-
-      try {
-        const contentType = res.headers.get("content-type");
-        if (contentType?.includes("application/json")) {
-          errorData = await res.json();
-          errorMessage =
-            (errorData as { detail?: string })?.detail ||
-            (errorData as { message?: string })?.message ||
-            errorMessage;
-        } else {
-          errorMessage = await res.text();
-        }
-      } catch {
-        // Ignore parsing errors
+/**
+ * 🔐 Injecte automatiquement le token dans chaque requête
+ */
+api.interceptors.request.use(
+  (config) => {
+    if (typeof window !== "undefined") {
+      const token = localStorage.getItem("access_token");
+      if (token) {
+        config.headers.Authorization = `Bearer ${token}`;
       }
-
-      throw new ApiError(errorMessage, res.status, errorData);
     }
+    return config;
+  },
+  (error) => Promise.reject(error)
+);
 
-    const contentType = res.headers.get("content-type");
-    if (contentType?.includes("application/json")) {
-      return res.json();
-    }
+/**
+ * 🚨 Gestion globale des erreurs
+ */
+api.interceptors.response.use(
+  (response) => response,
+  (error: AxiosError) => {
+    if (error.response?.status === 401) {
+      console.warn("Unauthorized – token invalide ou expiré");
 
-    return res.text() as T;
-  }
-
-  private async request<T>(
-    path: string,
-    config: RequestConfig = {}
-  ): Promise<T> {
-    const { timeout = 30000, ...restConfig } = config;
-
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), timeout);
-
-    try {
-      const res = await fetch(`${this.baseUrl}${path}`, {
-        ...restConfig,
-        signal: controller.signal,
-        headers: this.getHeaders(config.headers as Record<string, string>),
-      });
-
-      return this.handleResponse<T>(res);
-    } catch (error) {
-      if (error instanceof DOMException && error.name === "AbortError") {
-        throw new ApiError("Request timeout", 408);
+      // Optionnel : auto-logout
+      if (typeof window !== "undefined") {
+        localStorage.removeItem("access_token");
+        // window.location.href = "/login";
       }
-      throw error;
-    } finally {
-      clearTimeout(timeoutId);
     }
-  }
 
-  async get<T>(path: string, config?: RequestConfig): Promise<T> {
-    return this.request<T>(path, { ...config, method: "GET" });
+    return Promise.reject(error);
   }
+);
 
-  async post<T, B = unknown>(
-    path: string,
-    body: B,
-    config?: RequestConfig
-  ): Promise<T> {
-    return this.request<T>(path, {
-      ...config,
-      method: "POST",
-      body: JSON.stringify(body),
-    });
-  }
+/**
+ * Helpers typés
+ */
+export const get = <T>(url: string, params?: object) =>
+  api.get<T>(url, { params }).then((r) => r.data);
 
-  async put<T, B = unknown>(
-    path: string,
-    body: B,
-    config?: RequestConfig
-  ): Promise<T> {
-    return this.request<T>(path, {
-      ...config,
-      method: "PUT",
-      body: JSON.stringify(body),
-    });
-  }
+export const post = <T>(url: string, data?: unknown) =>
+  api.post<T>(url, data).then((r) => r.data);
 
-  async patch<T, B = unknown>(
-    path: string,
-    body: B,
-    config?: RequestConfig
-  ): Promise<T> {
-    return this.request<T>(path, {
-      ...config,
-      method: "PATCH",
-      body: JSON.stringify(body),
-    });
-  }
+export const put = <T>(url: string, data?: unknown) =>
+  api.put<T>(url, data).then((r) => r.data);
 
-  async delete<T = void>(path: string, config?: RequestConfig): Promise<T> {
-    return this.request<T>(path, { ...config, method: "DELETE" });
-  }
-}
+export const patch = <T>(url: string, data?: unknown) =>
+  api.patch<T>(url, data).then((r) => r.data);
 
-export const api = new ApiClient();
-export { ApiError };
+export const del = <T>(url: string) =>
+  api.delete<T>(url).then((r) => r.data);

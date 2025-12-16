@@ -9,3 +9,11 @@ passlib
 argon2-cffi
 python-multipart
 pydantic-settings
+python-slugify
+python-jose
+asyncpg
+
+# ==========================
+# DEV
+# ==========================
+pytest
